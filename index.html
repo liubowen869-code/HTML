@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>転倒リスクデータベース</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --border: #e5e7eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .page { min-height: 100vh; display: none; }
+    .page.active { display: block; }
+
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(135deg, #e0ecff, #f8fafc);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: var(--shadow);
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .subtitle {
+      margin: 8px 0 24px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #374151;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .form-group { margin-bottom: 18px; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #eef2ff; color: #3730a3; }
+    .btn-light { background: #f3f4f6; color: #374151; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-full { width: 100%; margin-top: 8px; }
+
+    .hint {
+      margin-top: 18px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #f9fafb;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .header {
+      height: 72px;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-title { font-weight: 800; font-size: 20px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .panel, .card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(229, 231, 235, 0.9);
+      margin-bottom: 22px;
+    }
+
+    .search-row, .year-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .message {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .message.show { display: block; }
+    .message.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .message.success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+
+    .profile-banner {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .profile-banner h2 { margin: 0 0 8px; font-size: 30px; }
+
+    .profile-grid, .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .profile-item {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .profile-item span, .metric span {
+      display: block;
+      font-size: 12px;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+
+    .profile-item strong, .metric strong { font-size: 18px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .card h3, .panel h2 { margin-top: 0; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .data-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fafafa;
+    }
+
+    .data-row-title { font-weight: 800; margin-bottom: 3px; }
+    .data-row-meta { color: var(--muted); font-size: 13px; }
+
+    .clinical-card { grid-column: 1 / -1; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    th, td {
+      padding: 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f9fafb;
+      color: #374151;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    .table-input { max-width: 100px; padding: 8px; }
+    .action-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.54);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active { display: flex; }
+
+    .modal {
+      background: white;
+      width: min(980px, 100%);
+      max-height: 86vh;
+      overflow: auto;
+      border-radius: 22px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      position: sticky;
+      top: 0;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .modal-header h3 { margin: 0; font-size: 20px; }
+    .modal-body { padding: 24px; }
+
+    .file-path {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      color: #4b5563;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .pdf-frame {
+      width: 100%;
+      height: 620px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #f9fafb;
+      margin: 14px 0 22px;
+    }
+
+    .csv-table-wrap {
+      max-height: 420px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-top: 14px;
+    }
+
+    .csv-table-wrap table { min-width: 720px; }
+
+    .empty-note {
+      padding: 16px;
+      border-radius: 14px;
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      line-height: 1.6;
+      margin-top: 14px;
+    }
+
+    .section-title {
+      margin: 22px 0 8px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .image-box {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #f9fafb;
+    }
+
+    .image-placeholder {
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 12px, #eef2ff 12px, #eef2ff 24px);
+    }
+
+    .image-box img {
+      display: block;
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      background: #f9fafb;
+    }
+
+    .image-caption {
+      padding: 12px;
+      font-weight: 800;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #fafafa;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    @media (max-width: 860px) {
+      .grid, .profile-grid, .metric-grid, .image-grid, .search-row, .year-row {
+        grid-template-columns: 1fr;
+      }
+      .header { padding: 0 16px; }
+      .container { padding: 18px; }
+      .data-row { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <section id="loginPage" class="page active">
+    <div class="login-wrapper">
+      <div class="login-card">
+        <h1 class="app-title">転倒リスクデータベース</h1>
+        <p class="subtitle">閲覧者または管理者としてログインしてください。</p>
+
+        <div class="form-group">
+          <label for="loginRole">ログイン種別</label>
+          <select id="loginRole" onchange="updateLoginHint()">
+            <option value="viewer">閲覧者システム</option>
+            <option value="admin">管理者システム</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="username">ユーザー名</label>
+          <input id="username" type="text" value="viewer" />
+        </div>
+
+        <div class="form-group">
+          <label for="password">パスワード</label>
+          <input id="password" type="password" value="123456" />
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="login()">ログイン</button>
+        <div id="loginMessage" class="message error"></div>
+
+        <div id="loginHint" class="hint">
+          閲覧者デモ：<strong>viewer / 123456</strong><br />
+          管理者デモ：<strong>admin / admin123</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="viewerPage" class="page">
+    <header class="header">
+      <div class="header-title">閲覧者システム</div>
+      <div class="header-actions">
+        <span class="badge" id="viewerNameBadge">閲覧者</span>
+        <button class="btn btn-light" onclick="logout()">ログアウト</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="panel">
+        <h2>検索方法の選択</h2>
+        <p class="subtitle">参加者IDで個別検索するか、年度ごとにデータ種別を選んで一括ダウンロードします。</p>
+        <div class="tabs">
+          <button id="idSearchTab" class="btn btn-primary tab-btn active" onclick="switchSearchMode('id')">ID検索</button>
+          <button id="yearSearchTab" class="btn btn-light tab-btn" onclick="switchSearchMode('year')">年度検索</button>
+        </div>
+      </section>
+
+      <section id="idSearchPanel" class="panel">
+        <h2>ID検索</h2>
+        <p class="subtitle">参加者IDを入力して、該当者のデータを確認します。</p>
+        <div class="search-row">
+          <div>
+            <label for="searchId">参加者ID</label>
+            <input id="searchId" type="text" value="70010003" placeholder="例：70010003" />
+          </div>
+          <button class="btn btn-primary" onclick="searchPerson()">検索</button>
+        </div>
+        <div id="searchMessage" class="message error"></div>
+      </section>
+
+      <section id="yearSearchPanel" class="panel" style="display:none;">
+        <h2>年度検索</h2>
+        <p class="subtitle">年度とデータ種別を選択して、その年度の該当データを一括ダウンロードします。</p>
+        <div class="year-row">
+          <div>
+            <label for="yearSelect">年度</label>
+            <select id="yearSelect" onchange="renderYearCategoryPreview()">
+              <option value="2021">2021年度</option>
+              <option value="2022">2022年度</option>
+              <option value="2023">2023年度</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary" onclick="downloadSelectedYearCategory()">選択した種類を一括ダウンロード</button>
+        </div>
+
+        <div class="section-title">データ種別</div>
+        <div class="grid" style="margin-bottom:0;">
+          <label class="data-row" style="cursor:pointer;">
+            <div>
+              <div class="data-row-title">調査票データ</div>
+              <div class="data-row-meta">PDF / CSV表</div>
+            </div>
+            <input type="radio" name="yearDataType" value="questionnaire" checked onchange="renderYearCategoryPreview()" style="width:auto;" />
+          </label>
+          <label class="data-row" style="cursor:pointer;">
+            <div>
+              <div class="data-row-title">IMUデータ</div>
+              <div class="data-row-meta">生CSV / 可視化結果</div>
+            </div>
+            <input type="radio" name="yearDataType" value="imu" onchange="renderYearCategoryPreview()" style="width:auto;" />
+          </label>
+          <label class="data-row" style="cursor:pointer;">
+            <div>
+              <div class="data-row-title">足底圧データ</div>
+              <div class="data-row-meta">画像 / 指標CSV</div>
+            </div>
+            <input type="radio" name="yearDataType" value="plantar" onchange="renderYearCategoryPreview()" style="width:auto;" />
+          </label>
+          <label class="data-row" style="cursor:pointer;">
+            <div>
+              <div class="data-row-title">身体機能検査データ</div>
+              <div class="data-row-meta">CS-30 / 4STAGE / TUG</div>
+            </div>
+            <input type="radio" name="yearDataType" value="clinical" onchange="renderYearCategoryPreview()" style="width:auto;" />
+          </label>
+        </div>
+
+        <div class="section-title">対象データ一覧</div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>氏名</th>
+                <th>年度</th>
+                <th>データ種別</th>
+                <th>ファイル / 状態</th>
+              </tr>
+            </thead>
+            <tbody id="yearCategoryPreviewBody"></tbody>
+          </table>
+        </div>
+        <div id="downloadMessage" class="message success"></div>
+      </section>
+
+      <section id="dashboard" style="display:none;">
+        <section class="profile-banner">
+          <h2 id="personTitle">参加者ID</h2>
+          <p style="margin:0; opacity:0.9;">年度別・種類別データの概要</p>
+          <div class="profile-grid" id="profileGrid"></div>
+        </section>
+
+        <section class="grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>調査票データ</h3>
+              <span class="badge" id="questionnaireCount">0件</span>
+            </div>
+            <div id="questionnaireList" class="data-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>IMUデータ</h3>
+              <span class="badge" id="imuCount">0件</span>
+            </div>
+            <div id="imuList" class="data-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>足底圧データ</h3>
+              <span class="badge" id="plantarCount">0年度</span>
+            </div>
+            <div id="plantarList" class="data-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>データ状態</h3>
+              <span class="badge">試作版</span>
+            </div>
+            <div class="data-list">
+              <div class="data-row">
+                <div>
+                  <div class="data-row-title">CSV表示</div>
+                  <div class="data-row-meta">CSVは表形式で閲覧します。可視化処理は別プログラムの結果を表示します。</div>
+                </div>
+              </div>
+              <div class="data-row">
+                <div>
+                  <div class="data-row-title">編集可能項目</div>
+                  <div class="data-row-meta">CS-30、4STAGE、TUGはこの試作画面で編集できます。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card clinical-card">
+            <div class="card-header">
+              <h3>身体機能検査データ</h3>
+              <span class="badge">編集可能</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>年度</th>
+                    <th>CS-30</th>
+                    <th>4STAGE</th>
+                    <th>TUG</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="clinicalTableBody"></tbody>
+              </table>
+            </div>
+            <div id="saveMessage" class="message success"></div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </section>
+
+  <section id="adminPage" class="page">
+    <header class="header">
+      <div class="header-title">管理者システム</div>
+      <div class="header-actions">
+        <span class="badge">管理者</span>
+        <button class="btn btn-light" onclick="logout()">ログアウト</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="panel">
+        <h2>閲覧者情報</h2>
+        <p class="subtitle">閲覧者アカウント、所属、最終ログイン、操作権限を確認します。</p>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ユーザー名</th>
+                <th>氏名</th>
+                <th>所属</th>
+                <th>権限</th>
+                <th>最終ログイン</th>
+                <th>状態</th>
+              </tr>
+            </thead>
+            <tbody id="viewerInfoBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>年度別データ一覧</h2>
+        <p class="subtitle">管理者も年度別の参加者一覧を確認・ダウンロードできます。</p>
+        <div class="year-row">
+          <div>
+            <label for="adminYearSelect">年度</label>
+            <select id="adminYearSelect">
+              <option value="2021">2021年度</option>
+              <option value="2022">2022年度</option>
+              <option value="2023">2023年度</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary" onclick="downloadYearList(true)">この年度の一覧をダウンロード</button>
+        </div>
+        <div id="adminDownloadMessage" class="message success"></div>
+      </section>
+    </main>
+  </section>
+
+  <div id="modalBackdrop" class="modal-backdrop" onclick="closeModalByBackdrop(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">詳細</h3>
+        <button class="btn btn-light" onclick="closeModal()">閉じる</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const demoPerson = {
+      id: "70010003",
+      basic_info: {
+        name: "サンプル参加者",
+        gender: "女性",
+        age: 75,
+        group: "転倒リスク追跡群"
+      },
+      questionnaires: [
+        {
+          year: "2021",
+          file_name: "70010003_2021_questionnaire.pdf",
+          pdf_url: "data/questionnaire/70010003_2021_questionnaire.pdf",
+          csv_url: "data/questionnaire/70010003_2021_questionnaire.csv",
+          status: "PDF・CSV表"
+        },
+        {
+          year: "2022",
+          file_name: "70010003_2022_questionnaire.pdf",
+          pdf_url: "data/questionnaire/70010003_2022_questionnaire.pdf",
+          csv_url: "data/questionnaire/70010003_2022_questionnaire.csv",
+          status: "PDF・CSV表"
+        }
+      ],
+      imu: [
+        {
+          year: "2021",
+          csv_name: "70010003_2021_imu.csv",
+          csv_url: "data/imu/70010003_2021_imu.csv",
+          chart_images: [
+            { title: "加速度グラフ", url: "data/imu/70010003_2021_acceleration.png" },
+            { title: "ジャイロスコープグラフ", url: "data/imu/70010003_2021_gyroscope.png" }
+          ],
+          summary: {
+            walking_speed: "1.02 m/s",
+            step_count: "45",
+            cadence: "98 steps/min",
+            stride_time: "1.12 s"
+          }
+        },
+        {
+          year: "2022",
+          csv_name: "70010003_2022_imu.csv",
+          csv_url: "data/imu/70010003_2022_imu.csv",
+          chart_images: [
+            { title: "加速度グラフ", url: "data/imu/70010003_2022_acceleration.png" },
+            { title: "ジャイロスコープグラフ", url: "data/imu/70010003_2022_gyroscope.png" }
+          ],
+          summary: {
+            walking_speed: "1.08 m/s",
+            step_count: "48",
+            cadence: "101 steps/min",
+            stride_time: "1.08 s"
+          }
+        }
+      ],
+      plantar: [
+        {
+          year: "2021",
+          title: "70010003_2021_plantar",
+          csv_url: "data/plantar/70010003_2021_plantar_metrics.csv",
+          images: [
+            { title: "左足圧力マップ", url: "data/plantar/70010003_2021_left_pressure.png" },
+            { title: "右足圧力マップ", url: "data/plantar/70010003_2021_right_pressure.png" },
+            { title: "COP軌跡", url: "data/plantar/70010003_2021_cop.png" },
+            { title: "接地面積画像", url: "data/plantar/70010003_2021_contact_area.png" }
+          ],
+          metrics: {
+            left_max_pressure: "120.5 kPa",
+            right_max_pressure: "115.2 kPa",
+            left_contact_area: "85.4 cm²",
+            right_contact_area: "82.1 cm²"
+          }
+        }
+      ],
+      clinical_tests: [
+        { year: "2021", cs30: 12, stage4: 3, tug: 9.8 },
+        { year: "2022", cs30: 15, stage4: 4, tug: 8.9 },
+        { year: "2023", cs30: 10, stage4: 2, tug: 11.2 }
+      ]
+    };
+
+    const yearParticipants = {
+      "2021": [
+        { id: "70010003", name: "サンプル参加者", gender: "女性", age: 75, questionnaire: "あり", imu: "あり", plantar: "あり" },
+        { id: "70010004", name: "サンプル参加者B", gender: "男性", age: 72, questionnaire: "あり", imu: "なし", plantar: "あり" }
+      ],
+      "2022": [
+        { id: "70010003", name: "サンプル参加者", gender: "女性", age: 76, questionnaire: "あり", imu: "あり", plantar: "なし" },
+        { id: "70010005", name: "サンプル参加者C", gender: "女性", age: 69, questionnaire: "あり", imu: "あり", plantar: "あり" }
+      ],
+      "2023": [
+        { id: "70010003", name: "サンプル参加者", gender: "女性", age: 77, questionnaire: "なし", imu: "あり", plantar: "なし" }
+      ]
+    };
+
+    const viewerAccounts = [
+      { username: "viewer", name: "閲覧者デモ", department: "研究チーム", permission: "閲覧・年度別ダウンロード", lastLogin: "2026-05-13 09:20", status: "有効" },
+      { username: "staff01", name: "スタッフ01", department: "臨床評価チーム", permission: "閲覧のみ", lastLogin: "2026-05-10 14:35", status: "有効" },
+      { username: "guest01", name: "ゲスト01", department: "外部共同研究", permission: "制限付き閲覧", lastLogin: "2026-04-28 11:02", status: "停止中" }
+    ];
+
+    const yearCategoryFiles = {
+      "2021": {
+        questionnaire: [
+          { id: "70010003", name: "サンプル参加者", year: "2021", type: "調査票データ", file: "70010003_2021_questionnaire.pdf / csv" },
+          { id: "70010004", name: "サンプル参加者B", year: "2021", type: "調査票データ", file: "70010004_2021_questionnaire.pdf / csv" }
+        ],
+        imu: [
+          { id: "70010003", name: "サンプル参加者", year: "2021", type: "IMUデータ", file: "70010003_2021_imu.csv / visualization png" }
+        ],
+        plantar: [
+          { id: "70010003", name: "サンプル参加者", year: "2021", type: "足底圧データ", file: "pressure images / metrics csv" },
+          { id: "70010004", name: "サンプル参加者B", year: "2021", type: "足底圧データ", file: "pressure images / metrics csv" }
+        ],
+        clinical: [
+          { id: "70010003", name: "サンプル参加者", year: "2021", type: "身体機能検査データ", file: "CS-30=12, 4STAGE=3, TUG=9.8" },
+          { id: "70010004", name: "サンプル参加者B", year: "2021", type: "身体機能検査データ", file: "CS-30=14, 4STAGE=3, TUG=10.1" }
+        ]
+      },
+      "2022": {
+        questionnaire: [
+          { id: "70010003", name: "サンプル参加者", year: "2022", type: "調査票データ", file: "70010003_2022_questionnaire.pdf / csv" },
+          { id: "70010005", name: "サンプル参加者C", year: "2022", type: "調査票データ", file: "70010005_2022_questionnaire.pdf / csv" }
+        ],
+        imu: [
+          { id: "70010003", name: "サンプル参加者", year: "2022", type: "IMUデータ", file: "70010003_2022_imu.csv / visualization png" },
+          { id: "70010005", name: "サンプル参加者C", year: "2022", type: "IMUデータ", file: "70010005_2022_imu.csv / visualization png" }
+        ],
+        plantar: [
+          { id: "70010005", name: "サンプル参加者C", year: "2022", type: "足底圧データ", file: "pressure images / metrics csv" }
+        ],
+        clinical: [
+          { id: "70010003", name: "サンプル参加者", year: "2022", type: "身体機能検査データ", file: "CS-30=15, 4STAGE=4, TUG=8.9" },
+          { id: "70010005", name: "サンプル参加者C", year: "2022", type: "身体機能検査データ", file: "CS-30=13, 4STAGE=3, TUG=9.7" }
+        ]
+      },
+      "2023": {
+        questionnaire: [],
+        imu: [
+          { id: "70010003", name: "サンプル参加者", year: "2023", type: "IMUデータ", file: "70010003_2023_imu.csv / visualization png" }
+        ],
+        plantar: [],
+        clinical: [
+          { id: "70010003", name: "サンプル参加者", year: "2023", type: "身体機能検査データ", file: "CS-30=10, 4STAGE=2, TUG=11.2" }
+        ]
+      }
+    };
+
+    let currentPerson = JSON.parse(JSON.stringify(demoPerson));
+    let editingYear = null;
+    let currentUser = null;
+
+    function updateLoginHint() {
+      const role = document.getElementById("loginRole").value;
+      document.getElementById("username").value = role === "admin" ? "admin" : "viewer";
+      document.getElementById("password").value = role === "admin" ? "admin123" : "123456";
+    }
+
+    function showPage(pageId) {
+      document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+      document.getElementById(pageId).classList.add("active");
+    }
+
+    function showMessage(id, text, type = "error") {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = `message ${type} show`;
+    }
+
+    function hideMessage(id) {
+      const el = document.getElementById(id);
+      el.textContent = "";
+      el.className = "message";
+    }
+
+    function login() {
+      const role = document.getElementById("loginRole").value;
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (role === "viewer" && username === "viewer" && password === "123456") {
+        currentUser = { role: "viewer", username };
+        hideMessage("loginMessage");
+        document.getElementById("viewerNameBadge").textContent = `閲覧者：${username}`;
+        showPage("viewerPage");
+        searchPerson();
+        renderYearCategoryPreview();
+        return;
+      }
+
+      if (role === "admin" && username === "admin" && password === "admin123") {
+        currentUser = { role: "admin", username };
+        hideMessage("loginMessage");
+        renderViewerInfo();
+        showPage("adminPage");
+        return;
+      }
+
+      showMessage("loginMessage", "ログインに失敗しました。ユーザー名、パスワード、ログイン種別を確認してください。", "error");
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("dashboard").style.display = "none";
+      document.getElementById("searchId").value = "70010003";
+      showPage("loginPage");
+    }
+
+    function switchSearchMode(mode) {
+      const idPanel = document.getElementById("idSearchPanel");
+      const yearPanel = document.getElementById("yearSearchPanel");
+      const idTab = document.getElementById("idSearchTab");
+      const yearTab = document.getElementById("yearSearchTab");
+      const dashboard = document.getElementById("dashboard");
+
+      if (mode === "id") {
+        idPanel.style.display = "block";
+        yearPanel.style.display = "none";
+        idTab.className = "btn btn-primary tab-btn active";
+        yearTab.className = "btn btn-light tab-btn";
+      } else {
+        idPanel.style.display = "none";
+        yearPanel.style.display = "block";
+        dashboard.style.display = "none";
+        idTab.className = "btn btn-light tab-btn";
+        yearTab.className = "btn btn-primary tab-btn active";
+        renderYearCategoryPreview();
+      }
+    }
+
+    function getSelectedYearDataType() {
+      const checked = document.querySelector('input[name="yearDataType"]:checked');
+      return checked ? checked.value : "questionnaire";
+    }
+
+    function getDataTypeLabel(type) {
+      const labels = {
+        questionnaire: "調査票データ",
+        imu: "IMUデータ",
+        plantar: "足底圧データ",
+        clinical: "身体機能検査データ"
+      };
+      return labels[type] || type;
+    }
+
+    function renderYearCategoryPreview() {
+      const body = document.getElementById("yearCategoryPreviewBody");
+      if (!body) return;
+
+      const year = document.getElementById("yearSelect").value;
+      const type = getSelectedYearDataType();
+      const rows = (yearCategoryFiles[year] && yearCategoryFiles[year][type]) || [];
+
+      if (!rows.length) {
+        body.innerHTML = `
+          <tr>
+            <td colspan="5">${year}年度の${getDataTypeLabel(type)}は登録されていません。</td>
+          </tr>
+        `;
+        return;
+      }
+
+      body.innerHTML = rows.map(row => `
+        <tr>
+          <td><strong>${row.id}</strong></td>
+          <td>${row.name}</td>
+          <td>${row.year}</td>
+          <td>${row.type}</td>
+          <td>${row.file}</td>
+        </tr>
+      `).join("");
+    }
+
+    function downloadSelectedYearCategory() {
+      const year = document.getElementById("yearSelect").value;
+      const type = getSelectedYearDataType();
+      const rows = (yearCategoryFiles[year] && yearCategoryFiles[year][type]) || [];
+      const typeLabel = getDataTypeLabel(type);
+
+      const header = ["ID", "氏名", "年度", "データ種別", "ファイル / 状態"];
+      const csvRows = [header, ...rows.map(row => [row.id, row.name, row.year, row.type, row.file])];
+      const newline = String.fromCharCode(10);
+      const csvText = csvRows.map(row => row.map(escapeCsvCell).join(",")).join(newline);
+      const blob = new Blob(["\ufeff" + csvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${year}_${type}_data_list.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showMessage("downloadMessage", `${year}年度の${typeLabel}一覧CSVをダウンロードしました。`, "success");
+    }
+
+    function searchPerson() {
+      const id = document.getElementById("searchId").value.trim();
+      hideMessage("searchMessage");
+
+      if (!id) {
+        showMessage("searchMessage", "参加者IDを入力してください。", "error");
+        return;
+      }
+
+      if (id !== demoPerson.id) {
+        document.getElementById("dashboard").style.display = "none";
+        showMessage("searchMessage", `ID ${id} はこの試作版には登録されていません。70010003を検索してください。`, "error");
+        return;
+      }
+
+      currentPerson = JSON.parse(JSON.stringify(demoPerson));
+      editingYear = null;
+      renderDashboard(currentPerson);
+      document.getElementById("dashboard").style.display = "block";
+    }
+
+    function renderDashboard(person) {
+      document.getElementById("personTitle").textContent = `参加者ID：${person.id}`;
+      const info = person.basic_info;
+      const profileItems = [
+        ["氏名", info.name],
+        ["性別", info.gender],
+        ["年齢", info.age],
+        ["分類", info.group]
+      ];
+
+      document.getElementById("profileGrid").innerHTML = profileItems.map(([label, value]) => `
+        <div class="profile-item"><span>${label}</span><strong>${value}</strong></div>
+      `).join("");
+
+      renderQuestionnaires(person.questionnaires);
+      renderImu(person.imu);
+      renderPlantar(person.plantar);
+      renderClinicalTable(person.clinical_tests);
+    }
+
+    function renderQuestionnaires(items) {
+      document.getElementById("questionnaireCount").textContent = `${items.length}件`;
+      document.getElementById("questionnaireList").innerHTML = items.map(item => `
+        <div class="data-row">
+          <div>
+            <div class="data-row-title">${item.year}年度 調査票</div>
+            <div class="data-row-meta">PDF・CSV表 · ${item.status}</div>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-light" onclick="openQuestionnairePdf('${item.year}')">PDF</button>
+            <button class="btn btn-secondary" onclick="openQuestionnaireCsv('${item.year}')">CSV表</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderImu(items) {
+      document.getElementById("imuCount").textContent = `${items.length}件`;
+      document.getElementById("imuList").innerHTML = items.map(item => `
+        <div class="data-row">
+          <div>
+            <div class="data-row-title">${item.year}年度 IMUデータ</div>
+            <div class="data-row-meta">生CSV表 + 処理済み可視化結果</div>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-light" onclick="openImuCsv('${item.year}')">CSV表</button>
+            <button class="btn btn-secondary" onclick="openImuVisualization('${item.year}')">可視化</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPlantar(items) {
+      document.getElementById("plantarCount").textContent = `${items.length}年度`;
+      document.getElementById("plantarList").innerHTML = items.map(item => `
+        <div class="data-row">
+          <div>
+            <div class="data-row-title">${item.year}年度 足底圧データ</div>
+            <div class="data-row-meta">処理済み画像 + 指標CSV表</div>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-light" onclick="openPlantarCsv('${item.year}')">CSV表</button>
+            <button class="btn btn-secondary" onclick="openPlantarVisualization('${item.year}')">画像・結果</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderClinicalTable(rows) {
+      const tbody = document.getElementById("clinicalTableBody");
+      tbody.innerHTML = rows.map(row => {
+        if (editingYear === row.year) {
+          return `
+            <tr>
+              <td><strong>${row.year}</strong></td>
+              <td><input class="table-input" id="edit-cs30-${row.year}" type="number" value="${row.cs30}" /></td>
+              <td><input class="table-input" id="edit-stage4-${row.year}" type="number" value="${row.stage4}" /></td>
+              <td><input class="table-input" id="edit-tug-${row.year}" type="number" step="0.1" value="${row.tug}" /></td>
+              <td><div class="action-group"><button class="btn btn-primary" onclick="saveClinical('${row.year}')">保存</button><button class="btn btn-light" onclick="cancelEdit()">取消</button></div></td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr>
+            <td><strong>${row.year}</strong></td>
+            <td>${row.cs30}</td>
+            <td>${row.stage4}</td>
+            <td>${row.tug}</td>
+            <td><button class="btn btn-secondary" onclick="editClinical('${row.year}')">編集</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function editClinical(year) {
+      editingYear = year;
+      hideMessage("saveMessage");
+      renderClinicalTable(currentPerson.clinical_tests);
+    }
+
+    function cancelEdit() {
+      editingYear = null;
+      renderClinicalTable(currentPerson.clinical_tests);
+    }
+
+    function saveClinical(year) {
+      const cs30 = Number(document.getElementById(`edit-cs30-${year}`).value);
+      const stage4 = Number(document.getElementById(`edit-stage4-${year}`).value);
+      const tug = Number(document.getElementById(`edit-tug-${year}`).value);
+
+      if ([cs30, stage4, tug].some(value => Number.isNaN(value))) {
+        showMessage("saveMessage", "数値を正しく入力してください。", "error");
+        return;
+      }
+
+      currentPerson.clinical_tests = currentPerson.clinical_tests.map(row => row.year === year ? { ...row, cs30, stage4, tug } : row);
+      editingYear = null;
+      renderClinicalTable(currentPerson.clinical_tests);
+      showMessage("saveMessage", `${year}年度の身体機能検査データを保存しました。`, "success");
+    }
+
+    function renderViewerInfo() {
+      document.getElementById("viewerInfoBody").innerHTML = viewerAccounts.map(user => `
+        <tr>
+          <td><strong>${user.username}</strong></td>
+          <td>${user.name}</td>
+          <td>${user.department}</td>
+          <td>${user.permission}</td>
+          <td>${user.lastLogin}</td>
+          <td>${user.status}</td>
+        </tr>
+      `).join("");
+    }
+
+    function downloadYearList(isAdmin = false) {
+      const selectId = isAdmin ? "adminYearSelect" : "yearSelect";
+      const messageId = isAdmin ? "adminDownloadMessage" : "downloadMessage";
+      const year = document.getElementById(selectId).value;
+      const rows = yearParticipants[year] || [];
+
+      const header = ["ID", "氏名", "性別", "年齢", "調査票", "IMU", "足底圧"];
+      const csvRows = [header, ...rows.map(row => [row.id, row.name, row.gender, row.age, row.questionnaire, row.imu, row.plantar])];
+      const newline = String.fromCharCode(10);
+      const csvText = csvRows.map(row => row.map(escapeCsvCell).join(",")).join(newline);
+      const blob = new Blob(["﻿" + csvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${year}_participants_list.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showMessage(messageId, `${year}年度の参加者一覧CSVをダウンロードしました。`, "success");
+    }
+
+    function escapeCsvCell(value) {
+      const text = String(value ?? "");
+      const quote = String.fromCharCode(34);
+      const newline = String.fromCharCode(10);
+      const carriageReturn = String.fromCharCode(13);
+
+      if (text.includes(",") || text.includes(newline) || text.includes(carriageReturn) || text.includes(quote)) {
+        return quote + text.replaceAll(quote, quote + quote) + quote;
+      }
+
+      return text;
+    }
+
+    function openQuestionnairePdf(year) {
+      const data = currentPerson.questionnaires.find(item => item.year === year);
+      if (!data) return;
+      const pdfHtml = data.pdf_url ? `
+        <p class="subtitle">${currentPerson.id}、${year}年度の原本PDFです。</p>
+        <div class="file-path">${data.pdf_url}</div>
+        <iframe class="pdf-frame" src="${data.pdf_url}"></iframe>
+      ` : `<div class="empty-note">この調査票のPDFパスは設定されていません。</div>`;
+      openModal(`${year}年度 調査票PDF`, pdfHtml);
+    }
+
+    async function openQuestionnaireCsv(year) {
+      const data = currentPerson.questionnaires.find(item => item.year === year);
+      if (!data) return;
+      openModal(`${year}年度 調査票CSV表`, `<p class="subtitle">CSV表を読み込み中...</p>`);
+      const csvHtml = await renderCsvPreview(data.csv_url, "調査票CSV表");
+      openModal(`${year}年度 調査票CSV表`, `<p class="subtitle">解析済み調査票CSVを表形式で表示します。</p>${csvHtml}`);
+    }
+
+    async function openImuCsv(year) {
+      const data = currentPerson.imu.find(item => item.year === year);
+      if (!data) return;
+      openModal(`${year}年度 IMU CSV表`, `<p class="subtitle">IMU CSV表を読み込み中...</p>`);
+      const csvHtml = await renderCsvPreview(data.csv_url, "IMU生CSV表", 100);
+      openModal(`${year}年度 IMU CSV表`, `<p class="subtitle">IMUの生CSVです。可視化結果は別ボタンから確認します。</p>${csvHtml}`);
+    }
+
+    function openImuVisualization(year) {
+      const data = currentPerson.imu.find(item => item.year === year);
+      if (!data) return;
+      const metricsHtml = `
+        <div class="section-title">IMU処理サマリー</div>
+        <div class="metric-grid">
+          ${Object.entries(data.summary || {}).map(([key, value]) => `<div class="metric"><span>${formatLabel(key)}</span><strong>${value}</strong></div>`).join("")}
+        </div>
+      `;
+      const imagesHtml = `
+        <div class="section-title">処理プログラムによる可視化結果</div>
+        <div class="image-grid">
+          ${(data.chart_images || []).map(img => `
+            <div class="image-box">
+              <img src="${img.url}" alt="${img.title}" onerror="this.replaceWith(createMissingImageNote('${img.title}', '${img.url}'))" />
+              <div class="image-caption">${img.title}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      openModal(`${year}年度 IMU可視化結果`, `<p class="subtitle">CSV処理は外部・バックエンドプログラムで行い、この画面では生成された結果画像を表示します。</p>${metricsHtml}${imagesHtml}`);
+    }
+
+    async function openPlantarCsv(year) {
+      const data = currentPerson.plantar.find(item => item.year === year);
+      if (!data) return;
+      openModal(`${year}年度 足底圧CSV表`, `<p class="subtitle">足底圧CSV表を読み込み中...</p>`);
+      const csvHtml = await renderCsvPreview(data.csv_url, "足底圧指標CSV表");
+      openModal(`${year}年度 足底圧CSV表`, `<p class="subtitle">足底圧指標CSVを表形式で表示します。</p>${csvHtml}`);
+    }
+
+    function openPlantarVisualization(year) {
+      const data = currentPerson.plantar.find(item => item.year === year);
+      if (!data) return;
+      const metricsHtml = `
+        <div class="section-title">足底圧サマリー</div>
+        <div class="metric-grid">
+          ${Object.entries(data.metrics || {}).map(([key, value]) => `<div class="metric"><span>${formatLabel(key)}</span><strong>${value}</strong></div>`).join("")}
+        </div>
+      `;
+      const imageHtml = `
+        <div class="section-title">処理済み足底圧画像</div>
+        <div class="image-grid">
+          ${(data.images || []).map(img => `
+            <div class="image-box">
+              <img src="${img.url}" alt="${img.title}" onerror="this.replaceWith(createMissingImageNote('${img.title}', '${img.url}'))" />
+              <div class="image-caption">${img.title}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      openModal(`${year}年度 足底圧画像・結果`, `<p class="subtitle">処理済み画像結果を表示します。CSV表は別ボタンから確認します。</p>${metricsHtml}${imageHtml}`);
+    }
+
+    function createMissingImageNote(title, url) {
+      const div = document.createElement("div");
+      div.className = "image-placeholder";
+      div.innerHTML = `画像が見つかりません<br /><strong>${title}</strong><br /><span style="font-size:12px; word-break:break-all;">${url}</span>`;
+      return div;
+    }
+
+    async function renderCsvPreview(csvUrl, title, maxRows = 100) {
+      if (!csvUrl) return `<div class="empty-note">${title} のCSVパスが設定されていません。</div>`;
+      try {
+        const response = await fetch(csvUrl);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const text = await response.text();
+        const rows = parseCSV(text).filter(row => row.some(cell => String(cell).trim() !== ""));
+        if (!rows.length) {
+          return `<div class="section-title">${title}</div><div class="file-path">${csvUrl}</div><div class="empty-note">CSVファイルは存在しますが、中身が空です。</div>`;
+        }
+        const header = rows[0];
+        const bodyRows = rows.slice(1, maxRows + 1);
+        const moreNote = rows.length - 1 > maxRows ? `<p class="footer-note">全${rows.length - 1}行のうち、先頭${maxRows}行を表示しています。</p>` : "";
+        return `
+          <div class="section-title">${title}</div>
+          <div class="file-path">${csvUrl}</div>
+          <div class="csv-table-wrap">
+            <table>
+              <thead><tr>${header.map(cell => `<th>${escapeHtml(cell)}</th>`).join("")}</tr></thead>
+              <tbody>${bodyRows.map(row => `<tr>${header.map((_, index) => `<td>${escapeHtml(row[index] || "")}</td>`).join("")}</tr>`).join("")}</tbody>
+            </table>
+          </div>
+          ${moreNote}
+        `;
+      } catch (error) {
+        return `
+          <div class="section-title">${title}</div>
+          <div class="file-path">${csvUrl}</div>
+          <div class="empty-note">CSVファイルを読み込めません。ファイルの場所、またはLive Server / ローカルサーバーで開いているか確認してください。<br />エラー：${escapeHtml(error.message)}</div>
+        `;
+      }
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let insideQuotes = false;
+      const QUOTE = 34;
+      const COMMA = 44;
+      const LF = 10;
+      const CR = 13;
+
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        const nextCode = i + 1 < text.length ? text.charCodeAt(i + 1) : null;
+        const char = text[i];
+        if (code === QUOTE && insideQuotes && nextCode === QUOTE) {
+          cell += String.fromCharCode(QUOTE);
+          i += 1;
+        } else if (code === QUOTE) {
+          insideQuotes = !insideQuotes;
+        } else if (code === COMMA && !insideQuotes) {
+          row.push(cell);
+          cell = "";
+        } else if ((code === LF || code === CR) && !insideQuotes) {
+          if (code === CR && nextCode === LF) i += 1;
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function formatLabel(key) {
+      const labels = {
+        walking_speed: "歩行速度",
+        step_count: "歩数",
+        cadence: "ケイデンス",
+        stride_time: "ストライド時間",
+        left_max_pressure: "左最大圧力",
+        right_max_pressure: "右最大圧力",
+        left_contact_area: "左接地面積",
+        right_contact_area: "右接地面積"
+      };
+      return labels[key] || key.split("_").join(" ");
+    }
+
+    function openModal(title, bodyHtml) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = bodyHtml;
+      document.getElementById("modalBackdrop").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("active");
+    }
+
+    function closeModalByBackdrop(event) {
+      if (event.target.id === "modalBackdrop") closeModal();
+    }
+  </script>
+</body>
+</html>

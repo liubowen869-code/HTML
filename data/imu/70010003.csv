@@ -1,0 +1,5 @@
+﻿risk,L_CSI_0_count,L_CSI_0_percent,L_CSI_1_count,L_CSI_1_percent,L_CSI_2_count,L_CSI_2_percent
+high,1,1.23,67,82.72,13,16.05
+loss,0,0.0,1,100.0,0,0.0
+low,11,1.71,574,88.99,60,9.3
+middle,8,4.82,132,79.52,26,15.66
